@@ -31,16 +31,16 @@ const sectionBadgeColors: Record<ChildSummary["section"], string> = {
   grands: "bg-accent/60 text-foreground",
 }
 
-export function ChildrenGrid({ children }: { children: ChildSummary[] }) {
+export function ChildrenGrid({ childRecords }: { childRecords: ChildSummary[] }) {
   const [query, setQuery] = useState("")
   const [section, setSection] = useState<ChildSectionFilter>("all")
 
   const filteredChildren = useMemo(
-    () => filterChildren(children, query, section),
-    [children, query, section]
+    () => filterChildren(childRecords, query, section),
+    [childRecords, query, section]
   )
 
-  if (children.length === 0) {
+  if (childRecords.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center">
         <UsersRound aria-hidden="true" className="size-10 text-muted-foreground" />

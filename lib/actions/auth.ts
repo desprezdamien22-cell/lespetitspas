@@ -50,10 +50,7 @@ export type LogoutState = {
   error: string
 }
 
-export async function logout(
-  _previousState: LogoutState,
-  _formData: FormData
-): Promise<LogoutState> {
+export async function logout(): Promise<LogoutState> {
   try {
     const supabase = await createClient()
     const { error } = await supabase.auth.signOut()

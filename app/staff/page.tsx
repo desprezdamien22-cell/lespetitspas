@@ -36,7 +36,7 @@ export default async function StaffPage() {
           Consultez les enfants accueillis à la crèche.
         </p>
       </div>
-      <ChildrenGrid children={children ?? []} />
+      <ChildrenGrid childRecords={children ?? []} />
     </main>
   )
 }
