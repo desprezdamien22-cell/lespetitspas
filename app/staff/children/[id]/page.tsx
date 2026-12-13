@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { ArrowLeft, HeartPulse, MessageCircle, Pill, UsersRound } from "lucide-react"
 import { ChildAvatar } from "@/components/child-avatar"
 import { DataError } from "@/components/data-error"
+import { ParentInvitationButton } from "@/components/staff/parent-invitation-button"
 import { ChildTimeline, type ChildEvent } from "@/components/staff/child-timeline"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,12 +25,16 @@ type ChildRecord = {
 }
 
 type RelatedProfile = {
+  id: string
   first_name: string | null
   last_name: string | null
   email: string | null
 }
 type FamilyMember = {
+  child_id: string
+  profile_id: string
   relationship: string
+  invited_at: string | null
   profiles: RelatedProfile | RelatedProfile[] | null
 }
 
@@ -98,7 +103,7 @@ export default async function ChildDetailPage({
       const [familyResult, unreadResult, eventsResult] = await Promise.all([
         supabase
           .from("family_members")
-          .select("relationship, profiles(first_name, last_name, email)")
+          .select("child_id, profile_id, relationship, invited_at, profiles(id, first_name, last_name, email)")
           .eq("child_id", id),
         supabase
           .from("messages")
@@ -212,7 +217,6 @@ export default async function ChildDetailPage({
                 const name = [profile?.first_name, profile?.last_name]
                   .filter(Boolean)
                   .join(" ")
-
                 return (
                   <li
                     key={`${member.relationship}-${profile?.email ?? index}`}
@@ -227,6 +231,11 @@ export default async function ChildDetailPage({
                     {name && profile?.email && (
                       <span className="block text-muted-foreground">{profile.email}</span>
                     )}
+                    <ParentInvitationButton
+                      childId={childRecord.id}
+                      profileId={member.profile_id}
+                      invitedAt={member.invited_at}
+                    />
                   </li>
                 )
               })}
