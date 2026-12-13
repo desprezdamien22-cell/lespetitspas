@@ -16,9 +16,9 @@ La mise en production du MVP est prononcée. Tous les parcours critiques sont va
 
 | Indicateur | Résultat |
 | --- | --- |
-| Cas de recette | 44 : 38 OK, 0 KO, 6 à exécuter |
+| Cas de recette | 44 : 42 OK, 1 partiel, 0 KO, 1 à exécuter |
 | Tests unitaires (Vitest) | 26 / 26 réussis |
-| Scénarios Playwright | 9 / 9 réussis, rejoués à chaque push (GitHub Actions) |
+| Scénarios Playwright | 12 / 12 réussis, rejoués à chaque push (GitHub Actions) |
 | Anomalies | 13 relevées : 1 bloquante, 5 majeures, 7 mineures ; 13 corrigées |
 | Déploiement | Pull Request `staging` → `main` fusionnée, 4 vérifications vertes |
 
@@ -27,7 +27,7 @@ La mise en production du MVP est prononcée. Tous les parcours critiques sont va
 | Parcours | Preuve |
 | --- | --- |
 | Connexion et redirection par rôle | CR-01 à CR-06, Playwright |
-| Isolation des données parent (URL modifiée bloquée) | CR-12, Playwright |
+| Isolation des données parent 1 et parent 2 (URL modifiée bloquée, insertion refusée) | CR-12 à CR-14, Playwright |
 | Blocage du médicament à l'écran et en base | CR-11, CR-22, Playwright, capture SQL (erreur 42501) |
 | Saisie d'événement et timeline | CR-18 à CR-23, Playwright |
 | Messagerie parent → équipe avec statuts | CR-24, CR-27, Playwright |
@@ -42,12 +42,12 @@ La mise en production du MVP est prononcée. Tous les parcours critiques sont va
 | R1 | L'expéditeur de test Resend n'écrit qu'à l'adresse du compte : en production, les vrais parents ne recevraient pas les emails. | Bloquant pour un usage réel, pas pour la démonstration | Vérifier un domaine dans Resend, mettre à jour `RESEND_FROM_EMAIL` |
 | R2 | L'invitation est déclenchée par un bouton sur la fiche enfant, et non automatiquement à l'insertion dans `family_members`. | Faible | Webhook Supabase sur `family_members` |
 | R3 | Mot de passe oublié (US-09) non testé (CR-08). | Faible | Exécuter CR-08 |
-| R4 | Les parcours parent 2 (CR-13, CR-14, CR-34) sont bloqués localement par « Email ou mot de passe incorrect » pour `E2E_PARENT2_*`. Les layouts et l’erreur récupérable sont vérifiés en E2E. | Moyen | Corriger les identifiants locaux et les secrets GitHub `E2E_PARENT2_EMAIL` / `E2E_PARENT2_PASSWORD`, puis relancer la recette parent 2. |
+| R4 | L'état « parent sans enfant » (CR-34) n'a pas été joué, faute de compte de test sans rattachement. | Faible | Créer un compte parent sans enfant en staging et exécuter CR-34 |
 
 ## Conditions avant l'ouverture aux familles
 
 - [ ] Domaine vérifié dans Resend (R1)
-- [ ] Cas CR-08, CR-13, CR-14, CR-34 à CR-36 exécutés et OK (R3, R4)
+- [ ] Cas CR-08 et CR-34 exécutés et OK (R3, R4)
 - [ ] Durée des liens (Email OTP Expiration = 86400 s) vérifiée sur `lespetitspas-prod`
 
 ## Signatures

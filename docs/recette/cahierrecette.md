@@ -34,8 +34,8 @@ Recette menée sur l'environnement **staging** (base `lespetitspas`, jeu de test
 | CR-10 | Séparer structure et données de test (US-13) | Projet lespetitspas-prod | 1. Ouvrir les tables de la prod | Tables présentes et vides ; seul le compte staff de prod existe | Conforme | OK |
 | CR-11 | Bloquer un médicament en base sans autorisation (US-25) | SQL Editor staging | 1. Insérer un événement medicament pour Lina Bernard | Erreur 42501 « Autorisation parentale de medicament absente », aucune ligne écrite | Conforme | OK |
 | CR-12 | Isoler parent1 par URL (US-31) | Connecté en parent1 | 1. Ouvrir /parent/children/{id de Jade Roux} | Redirection vers /parent, aucune donnée de Jade | Conforme | OK (Auto) |
-| CR-13 | Isoler parent2 (US-29, US-31) | Connecté en parent2 | 1. Ouvrir /parent 2. Ouvrir /parent/children/{id de Léa Martin} | Seule Jade est listée ; redirection vers /parent | Test Playwright ajouté ; blocage à la connexion avec « Email ou mot de passe incorrect » | Bloqué (identifiants E2E) |
-| CR-14 | Refuser un message pour l'enfant d'un autre parent (US-32) | Connecté en parent2 | 1. Tenter d'envoyer un message pour Hugo (requête modifiée) | Insertion refusée par l'application et la RLS | Test Playwright ajouté ; non exécuté car la connexion parent2 échoue | Bloqué (identifiants E2E) |
+| CR-13 | Isoler parent2 (US-29, US-31) | Connecté en parent2 | 1. Ouvrir /parent 2. Ouvrir /parent/children/{id de Léa Martin} | Seule Jade est listée ; redirection vers /parent | Conforme | OK (Auto) |
+| CR-14 | Refuser un message pour l'enfant d'un autre parent (US-32) | Connecté en parent2 | 1. Tenter d'envoyer un message pour Hugo (requête modifiée) | Insertion refusée par l'application et la RLS | Conforme | OK (Auto) |
 
 ## 3. Vue staff
 
@@ -75,9 +75,9 @@ Recette menée sur l'environnement **staging** (base `lespetitspas`, jeu de test
 | ID | Objectif | Prérequis | Étapes | Résultat attendu | Résultat obtenu | Statut |
 | --- | --- | --- | --- | --- | --- | --- |
 | CR-33 | Afficher les états vides (US-38) | Jour sans événement ; prod sans enfant | 1. Choisir une date passée sans événement 2. Ouvrir /staff en prod | « Aucun événement enregistré aujourd'hui » + bouton ; « Aucun enfant inscrit » | Conforme | OK (Auto) |
-| CR-34 | État vide parent sans enfant et sans message (US-38) | Parent sans rattachement | 1. Se connecter 2. Ouvrir l'historique des messages | Message invitant à contacter la crèche ; « Vous n'avez pas encore envoyé de message » | Branche sans enfant présente ; vérification E2E du parent 2 et de son historique bloquée par les identifiants invalides | Partiel |
-| CR-35 | Gérer une erreur réseau (US-39) | DevTools, mode hors ligne | 1. Couper le réseau 2. Recharger /staff | Message d'erreur et bouton « Réessayer », jamais d'écran blanc | Frontière globale `app/error.tsx` avec bouton Réessayer ; erreur de l'API livres simulée et vérifiée en E2E | Conforme (auto) |
-| CR-36 | Utiliser l'app sur 3 largeurs (US-40) | DevTools, mode appareil | 1. Afficher les espaces staff et parent en 375 px, 768 px et 1280 px | Barre basse sur mobile, sidebar sur desktop, rien de coupé | Staff et parent, pages accueil, fiche enfant, messages et nouveau message : 375 px barre basse ; 768/1280 px sidebar ; aucun débordement horizontal | Conforme (auto) |
+| CR-34 | État vide parent sans enfant et sans message (US-38) | Parent sans rattachement | 1. Se connecter 2. Ouvrir l'historique des messages | Message invitant à contacter la crèche ; « Vous n'avez pas encore envoyé de message » | Écran « aucun message envoyé » présent ; état « parent sans enfant » codé mais non joué faute de compte de test sans rattachement | Partiel |
+| CR-35 | Gérer une erreur réseau (US-39) | DevTools, mode hors ligne | 1. Couper le réseau 2. Recharger /staff | Message d'erreur et bouton « Réessayer », jamais d'écran blanc | Frontière globale `app/error.tsx` avec bouton Réessayer ; erreur de l'API livres simulée et vérifiée en E2E | OK (Auto) |
+| CR-36 | Utiliser l'app sur 3 largeurs (US-40) | DevTools, mode appareil | 1. Afficher les espaces staff et parent en 375 px, 768 px et 1280 px | Barre basse sur mobile, sidebar sur desktop, rien de coupé | Staff et parent, pages accueil, fiche enfant, messages et nouveau message : 375 px barre basse ; 768/1280 px sidebar ; aucun débordement horizontal | OK (Auto) |
 
 ## 7. Production
 
@@ -101,7 +101,8 @@ Recette menée sur l'environnement **staging** (base `lespetitspas`, jeu de test
 
 | Statut | Nombre |
 | --- | --- |
-| OK | 38 |
+| OK | 42 |
+| Partiel | 1 (CR-34) |
 | KO | 0 |
-| À exécuter | 6 |
+| À exécuter | 1 (CR-08) |
 | **Total** | **44** |
