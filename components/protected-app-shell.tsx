@@ -1,18 +1,40 @@
+"use client"
+
 import Link from "next/link"
-import { Baby, UsersRound } from "lucide-react"
+import { usePathname } from "next/navigation"
+import { Baby, MessageSquare, UsersRound } from "lucide-react"
 import { LogoutButton } from "@/components/logout-button"
 
 export function ProtectedAppShell({
   role,
+  newMessageCount,
   children,
 }: {
   role: "staff" | "parent"
+  newMessageCount?: number
   children: React.ReactNode
 }) {
+  const pathname = usePathname()
   const isStaff = role === "staff"
   const homeHref = isStaff ? "/staff" : "/parent"
   const navigationLabel = isStaff ? "Enfants" : "Accueil"
   const NavigationIcon = isStaff ? UsersRound : Baby
+  const MessagesIcon = MessageSquare
+  const isHomeActive = isStaff
+    ? pathname === "/staff" || pathname.startsWith("/staff/children/")
+    : pathname === "/parent" || pathname.startsWith("/parent/")
+  const isMessagesActive = isStaff && pathname.startsWith("/staff/messages")
+
+  const navigationLinkClass = (isActive: boolean) =>
+    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+      isActive
+        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+        : "text-sidebar-foreground hover:bg-sidebar-accent"
+    }`
+  const mobileNavigationLinkClass = (isActive: boolean) =>
+    `flex flex-col items-center gap-1 py-1 text-xs font-semibold ${
+      isActive ? "text-foreground" : "text-muted-foreground"
+    }`
 
   return (
     <div className="flex min-h-0 flex-1 bg-background">
@@ -23,11 +45,34 @@ export function ProtectedAppShell({
         <nav aria-label="Navigation principale" className="flex-1">
           <Link
             href={homeHref}
-            className="flex items-center gap-3 rounded-xl bg-sidebar-accent px-3 py-3 text-sm font-semibold text-sidebar-accent-foreground"
+            aria-current={isHomeActive ? "page" : undefined}
+            className={navigationLinkClass(isHomeActive)}
           >
             <NavigationIcon aria-hidden="true" className="size-5 text-primary" />
             {navigationLabel}
           </Link>
+          {isStaff && (
+            <Link
+              href="/staff/messages"
+              aria-current={isMessagesActive ? "page" : undefined}
+              className={`mt-2 flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+                isMessagesActive
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground hover:bg-sidebar-accent"
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <MessagesIcon aria-hidden="true" className="size-5 text-primary" />
+                Messages
+              </span>
+              <span
+                aria-label={`${newMessageCount ?? 0} nouveau${newMessageCount === 1 ? "" : "x"} message${newMessageCount === 1 ? "" : "s"}`}
+                className="min-w-6 rounded-full bg-primary/20 px-2 py-0.5 text-center text-xs"
+              >
+                {newMessageCount ?? 0}
+              </span>
+            </Link>
+          )}
         </nav>
         <LogoutButton />
       </aside>
@@ -44,16 +89,31 @@ export function ProtectedAppShell({
 
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-10 border-t bg-card px-4 py-2 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-around border-t bg-card px-4 py-2 md:hidden"
       >
         <Link
           href={homeHref}
-          aria-current="page"
-          className="flex flex-col items-center gap-1 py-1 text-xs font-semibold text-foreground"
+          aria-current={isHomeActive ? "page" : undefined}
+          className={mobileNavigationLinkClass(isHomeActive)}
         >
           <NavigationIcon aria-hidden="true" className="size-5 text-primary" />
           {navigationLabel}
         </Link>
+        {isStaff && (
+          <Link
+            href="/staff/messages"
+            aria-current={isMessagesActive ? "page" : undefined}
+            className={mobileNavigationLinkClass(isMessagesActive)}
+          >
+            <span className="relative">
+              <MessagesIcon aria-hidden="true" className="size-5 text-primary" />
+              <span className="absolute -right-3 -top-2 min-w-5 rounded-full bg-primary/20 px-1 text-center text-[10px]">
+                {newMessageCount ?? 0}
+              </span>
+            </span>
+            Messages
+          </Link>
+        )}
       </nav>
     </div>
   )

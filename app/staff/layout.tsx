@@ -1,7 +1,9 @@
 import type { ReactNode } from "react"
 import { Suspense } from "react"
 import { ProtectedAppShell } from "@/components/protected-app-shell"
+import { DataError } from "@/components/data-error"
 import { requireRole } from "@/lib/auth"
+import { createClient } from "@/lib/supabase/server"
 
 export default function StaffLayout({ children }: { children: ReactNode }) {
   return (
@@ -19,5 +21,20 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
 
 async function StaffAccess({ children }: { children: ReactNode }) {
   await requireRole("staff")
-  return <ProtectedAppShell role="staff">{children}</ProtectedAppShell>
+  const supabase = await createClient()
+  const { count, error } = await supabase
+    .from("messages")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "nouveau")
+
+  return (
+    <ProtectedAppShell role="staff" newMessageCount={error ? undefined : count ?? 0}>
+      {error && (
+        <div className="px-4 pt-4 sm:px-6 lg:px-8">
+          <DataError message="Le nombre de nouveaux messages n’a pas pu être chargé." />
+        </div>
+      )}
+      {children}
+    </ProtectedAppShell>
+  )
 }
