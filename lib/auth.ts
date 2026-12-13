@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth-routing"
 import { createClient } from "@/lib/supabase/server"
 
-async function getCurrentRole(): Promise<UserRole> {
+export async function getCurrentRole(): Promise<UserRole> {
   const supabase = await createClient()
   const { data: authData, error: authError } = await supabase.auth.getUser()
 
