@@ -21,7 +21,7 @@ export async function createClient() {
             )
           } catch {
             // Appelé depuis un Server Component : les cookies sont en lecture seule.
-            // Le rafraîchissement de session est géré ailleurs (US-07).
+            // Le proxy synchronise les cookies lors de chaque requête protégée.
           }
         },
       },
