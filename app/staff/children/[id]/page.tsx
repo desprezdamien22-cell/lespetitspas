@@ -3,7 +3,14 @@ import { notFound } from "next/navigation"
 import { ArrowLeft, HeartPulse, MessageCircle, Pill, UsersRound } from "lucide-react"
 import { ChildAvatar } from "@/components/child-avatar"
 import { DataError } from "@/components/data-error"
+import { ChildTimeline, type ChildEvent } from "@/components/staff/child-timeline"
 import { Button } from "@/components/ui/button"
+import {
+  formatParisTime,
+  getParisDateKey,
+  getParisDayRange,
+  isDateKey,
+} from "@/lib/events"
 import { createClient } from "@/lib/supabase/server"
 
 type ChildRecord = {
@@ -16,17 +23,20 @@ type ChildRecord = {
   medication_authorized: boolean
 }
 
-type ParentRecord = {
+type RelatedProfile = {
   first_name: string | null
   last_name: string | null
   email: string | null
-  relationship: string
 }
-
-type RelatedProfile = Pick<ParentRecord, "first_name" | "last_name" | "email">
 type FamilyMember = {
   relationship: string
   profiles: RelatedProfile | RelatedProfile[] | null
+}
+
+type ChildSummaryData = {
+  familyMembers: FamilyMember[]
+  unreadCount: number
+  events: ChildEvent[]
 }
 
 const sectionLabels: Record<ChildRecord["section"], string> = {
@@ -44,8 +54,10 @@ const relationshipLabels: Record<string, string> = {
 
 export default async function ChildDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ date?: string | string[] }>
 }) {
   const { id } = await params
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
@@ -54,10 +66,26 @@ export default async function ChildDetailPage({
 
   let supabase: Awaited<ReturnType<typeof createClient>> | null = null
   let child: ChildRecord | null = null
+  let childSummaryData: ChildSummaryData | null = null
   let childError = false
+  let today = ""
+  let selectedDate = ""
+  let lastSyncedAt = ""
 
   try {
     supabase = await createClient()
+    const syncedAt = new Date()
+    today = getParisDateKey(syncedAt)
+    lastSyncedAt = formatParisTime(syncedAt)
+    const search = await searchParams
+    const requestedDate = Array.isArray(search.date) ? search.date[0] : search.date
+    selectedDate =
+      requestedDate && isDateKey(requestedDate) && requestedDate <= today
+        ? requestedDate
+        : today
+    const dayRange = getParisDayRange(selectedDate)
+    if (!dayRange) throw new Error("Date de timeline invalide")
+
     const result = await supabase
       .from("children")
       .select("id, first_name, last_name, section, photo_url, allergies, medication_authorized")
@@ -65,6 +93,38 @@ export default async function ChildDetailPage({
       .maybeSingle()
     child = result.data as ChildRecord | null
     childError = Boolean(result.error)
+
+    if (!childError && child) {
+      const [familyResult, unreadResult, eventsResult] = await Promise.all([
+        supabase
+          .from("family_members")
+          .select("relationship, profiles(first_name, last_name, email)")
+          .eq("child_id", id),
+        supabase
+          .from("messages")
+          .select("id", { count: "exact", head: true })
+          .eq("child_id", id)
+          .eq("status", "nouveau"),
+        supabase
+          .from("events")
+          .select(
+            "id, type, created_at, note, meal_moment, meal_quality, nap_start, nap_end, nap_duration_min, nap_quality, activity_name, medication_name, medication_dose, medication_time, incident_type, incident_severity, profiles(first_name)"
+          )
+          .eq("child_id", id)
+          .gte("created_at", dayRange.start)
+          .lt("created_at", dayRange.end)
+          .order("created_at", { ascending: false }),
+      ])
+      if (familyResult.error || unreadResult.error || eventsResult.error) {
+        childError = true
+      } else {
+        childSummaryData = {
+          familyMembers: (familyResult.data ?? []) as FamilyMember[],
+          unreadCount: unreadResult.count ?? 0,
+          events: (eventsResult.data ?? []) as ChildEvent[],
+        }
+      }
+    }
   } catch {
     childError = true
   }
@@ -79,41 +139,17 @@ export default async function ChildDetailPage({
   }
 
   if (!child) notFound()
-
-  const summaryResults = await Promise.all([
-    supabase
-      .from("family_members")
-      .select("relationship, profiles(first_name, last_name, email)")
-      .eq("child_id", id),
-    supabase
-      .from("messages")
-      .select("id", { count: "exact", head: true })
-      .eq("child_id", id)
-      .eq("status", "nouveau"),
-  ]).catch(() => null)
-
-  if (!summaryResults) {
+  if (!childSummaryData) {
     return (
       <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         <BackLink />
-        <DataError message="Le résumé de l’enfant n’a pas pu être chargé. Vérifiez votre connexion puis réessayez." />
-      </main>
-    )
-  }
-
-  const [familyResult, unreadResult] = summaryResults
-
-  if (familyResult.error || unreadResult.error) {
-    return (
-      <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-        <BackLink />
-        <DataError message="Le résumé de l’enfant n’a pas pu être chargé. Vérifiez votre connexion puis réessayez." />
+        <DataError message="La timeline et le résumé de l’enfant n’ont pas pu être chargés. Vérifiez votre connexion puis réessayez." />
       </main>
     )
   }
 
   const childRecord = child
-  const familyMembers = (familyResult.data ?? []) as FamilyMember[]
+  const { familyMembers, unreadCount, events } = childSummaryData
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
@@ -204,10 +240,19 @@ export default async function ChildDetailPage({
             <h2 className="font-semibold">Messages non lus</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            {unreadResult.count ?? 0} message{unreadResult.count === 1 ? "" : "s"} à traiter
+            {unreadCount} message{unreadCount === 1 ? "" : "s"} à traiter
           </p>
         </article>
       </section>
+
+      <ChildTimeline
+        childId={childRecord.id}
+        medicationAuthorized={childRecord.medication_authorized}
+        events={events}
+        selectedDate={selectedDate}
+        today={today}
+        lastSyncedAt={lastSyncedAt}
+      />
     </main>
   )
 }
