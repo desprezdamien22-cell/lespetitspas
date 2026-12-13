@@ -17,13 +17,15 @@ export function ProtectedAppShell({
   const pathname = usePathname()
   const isStaff = role === "staff"
   const homeHref = isStaff ? "/staff" : "/parent"
-  const navigationLabel = isStaff ? "Enfants" : "Accueil"
+  const navigationLabel = isStaff ? "Enfants" : "Mes enfants"
   const NavigationIcon = isStaff ? UsersRound : Baby
   const MessagesIcon = MessageSquare
   const isHomeActive = isStaff
     ? pathname === "/staff" || pathname.startsWith("/staff/children/")
-    : pathname === "/parent" || pathname.startsWith("/parent/")
-  const isMessagesActive = isStaff && pathname.startsWith("/staff/messages")
+    : pathname === "/parent" || pathname.startsWith("/parent/children/")
+  const isMessagesActive = isStaff
+    ? pathname.startsWith("/staff/messages")
+    : pathname.startsWith("/parent/messages")
 
   const navigationLinkClass = (isActive: boolean) =>
     `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
@@ -51,28 +53,28 @@ export function ProtectedAppShell({
             <NavigationIcon aria-hidden="true" className="size-5 text-primary" />
             {navigationLabel}
           </Link>
-          {isStaff && (
-            <Link
-              href="/staff/messages"
-              aria-current={isMessagesActive ? "page" : undefined}
-              className={`mt-2 flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
-                isMessagesActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground hover:bg-sidebar-accent"
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <MessagesIcon aria-hidden="true" className="size-5 text-primary" />
-                Messages
-              </span>
+          <Link
+            href={isStaff ? "/staff/messages" : "/parent/messages"}
+            aria-current={isMessagesActive ? "page" : undefined}
+            className={`mt-2 flex items-center justify-between gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+              isMessagesActive
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "text-sidebar-foreground hover:bg-sidebar-accent"
+            }`}
+          >
+            <span className="flex items-center gap-3">
+              <MessagesIcon aria-hidden="true" className="size-5 text-primary" />
+              Messages
+            </span>
+            {isStaff && (
               <span
                 aria-label={`${newMessageCount ?? 0} nouveau${newMessageCount === 1 ? "" : "x"} message${newMessageCount === 1 ? "" : "s"}`}
                 className="min-w-6 rounded-full bg-primary/20 px-2 py-0.5 text-center text-xs"
               >
                 {newMessageCount ?? 0}
               </span>
-            </Link>
-          )}
+            )}
+          </Link>
         </nav>
         <LogoutButton />
       </aside>
@@ -99,21 +101,21 @@ export function ProtectedAppShell({
           <NavigationIcon aria-hidden="true" className="size-5 text-primary" />
           {navigationLabel}
         </Link>
-        {isStaff && (
-          <Link
-            href="/staff/messages"
-            aria-current={isMessagesActive ? "page" : undefined}
-            className={mobileNavigationLinkClass(isMessagesActive)}
-          >
-            <span className="relative">
-              <MessagesIcon aria-hidden="true" className="size-5 text-primary" />
+        <Link
+          href={isStaff ? "/staff/messages" : "/parent/messages"}
+          aria-current={isMessagesActive ? "page" : undefined}
+          className={mobileNavigationLinkClass(isMessagesActive)}
+        >
+          <span className="relative">
+            <MessagesIcon aria-hidden="true" className="size-5 text-primary" />
+            {isStaff && (
               <span className="absolute -right-3 -top-2 min-w-5 rounded-full bg-primary/20 px-1 text-center text-[10px]">
                 {newMessageCount ?? 0}
               </span>
-            </span>
-            Messages
-          </Link>
-        )}
+            )}
+          </span>
+          Messages
+        </Link>
       </nav>
     </div>
   )

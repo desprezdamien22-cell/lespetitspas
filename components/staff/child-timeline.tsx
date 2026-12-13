@@ -110,6 +110,8 @@ export function ChildTimeline({
   selectedDate,
   today,
   lastSyncedAt,
+  readOnly = false,
+  basePath = "/staff/children",
 }: {
   childId: string
   medicationAuthorized: boolean
@@ -117,6 +119,8 @@ export function ChildTimeline({
   selectedDate: string
   today: string
   lastSyncedAt: string
+  readOnly?: boolean
+  basePath?: string
 }) {
   const isToday = selectedDate === today
 
@@ -134,7 +138,7 @@ export function ChildTimeline({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <form
-            action={`/staff/children/${childId}`}
+            action={`${basePath}/${childId}`}
             method="get"
             className="flex items-end gap-2"
           >
@@ -158,10 +162,12 @@ export function ChildTimeline({
               Afficher
             </Button>
           </form>
-          <EventEntryDialog
-            childId={childId}
-            medicationAuthorized={medicationAuthorized}
-          />
+          {!readOnly && (
+            <EventEntryDialog
+              childId={childId}
+              medicationAuthorized={medicationAuthorized}
+            />
+          )}
         </div>
       </div>
 
@@ -176,10 +182,12 @@ export function ChildTimeline({
           <p className="max-w-md text-sm text-muted-foreground">
             Les repas, siestes et autres moments de la journée apparaîtront ici.
           </p>
-          <EventEntryDialog
-            childId={childId}
-            medicationAuthorized={medicationAuthorized}
-          />
+          {!readOnly && (
+            <EventEntryDialog
+              childId={childId}
+              medicationAuthorized={medicationAuthorized}
+            />
+          )}
         </div>
       ) : (
         <ol className="space-y-3">

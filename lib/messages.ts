@@ -5,6 +5,16 @@ export type MessageStatusDetails = {
   className: string
 }
 
+export function getMessageCharacterCount(value: string): number {
+  return Array.from(value.trim()).length
+}
+
+export function isValidMessageContent(value: string): boolean {
+  const trimmed = value.trim()
+  const characterCount = getMessageCharacterCount(trimmed)
+  return characterCount > 0 && characterCount <= 500
+}
+
 export const messageStatusDetails: Record<MessageStatus, MessageStatusDetails> = {
   nouveau: {
     label: "Nouveau",
