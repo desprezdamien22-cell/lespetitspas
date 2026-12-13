@@ -8,6 +8,8 @@ const requiredVariables = [
   "E2E_STAFF_PASSWORD",
   "E2E_PARENT1_EMAIL",
   "E2E_PARENT1_PASSWORD",
+  "E2E_PARENT2_EMAIL",
+  "E2E_PARENT2_PASSWORD",
 ] as const;
 const missingVariables = requiredVariables.filter((name) => !process.env[name]);
 
