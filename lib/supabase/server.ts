@@ -1,9 +1,11 @@
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
+import { connection } from "next/server"
 
 // Client Supabase côté serveur (Server Components, Server Actions).
 // La session est stockée dans les cookies.
 export async function createClient() {
+  await connection()
   const cookieStore = await cookies()
 
   return createServerClient(

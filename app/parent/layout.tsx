@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Suspense } from "react"
-import { LogoutButton } from "@/components/logout-button"
+import { ProtectedAppShell } from "@/components/protected-app-shell"
 import { requireRole } from "@/lib/auth"
 
 export default function ParentLayout({ children }: { children: ReactNode }) {
@@ -19,12 +19,5 @@ export default function ParentLayout({ children }: { children: ReactNode }) {
 
 async function ParentAccess({ children }: { children: ReactNode }) {
   await requireRole("parent")
-  return (
-    <>
-      <header className="flex justify-end px-4 py-4 sm:px-6">
-        <LogoutButton />
-      </header>
-      {children}
-    </>
-  )
+  return <ProtectedAppShell role="parent">{children}</ProtectedAppShell>
 }
