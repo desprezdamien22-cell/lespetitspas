@@ -2,12 +2,26 @@ import { expect, type Page } from "@playwright/test";
 
 export async function signInAsStaff(page: Page) {
   await signIn(page, "E2E_STAFF_EMAIL", "E2E_STAFF_PASSWORD");
-  await expect(page).toHaveURL(/\/staff\/?$/);
+  await expectRedirect(page, /\/staff\/?$/)
 }
 
 export async function signInAsParent(page: Page) {
   await signIn(page, "E2E_PARENT1_EMAIL", "E2E_PARENT1_PASSWORD");
-  await expect(page).toHaveURL(/\/parent\/?$/);
+  await expectRedirect(page, /\/parent\/?$/)
+}
+
+export async function signInAsParent2(page: Page) {
+  await signIn(page, "E2E_PARENT2_EMAIL", "E2E_PARENT2_PASSWORD");
+  await expectRedirect(page, /\/parent\/?$/)
+}
+
+async function expectRedirect(page: Page, destination: RegExp) {
+  try {
+    await expect(page).toHaveURL(destination)
+  } catch {
+    const message = (await page.getByRole("main").getByRole("alert").textContent())?.trim()
+    throw new Error(message || `La connexion n’a pas redirigé vers ${destination}.`)
+  }
 }
 
 async function signIn(page: Page, emailVariable: string, passwordVariable: string) {

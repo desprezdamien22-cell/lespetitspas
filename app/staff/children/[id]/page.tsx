@@ -5,7 +5,9 @@ import { ChildAvatar } from "@/components/child-avatar"
 import { DataError } from "@/components/data-error"
 import { ParentInvitationButton } from "@/components/staff/parent-invitation-button"
 import { ChildTimeline, type ChildEvent } from "@/components/staff/child-timeline"
+import { EveningBookPicker } from "@/components/evening-books/evening-book-picker"
 import { Button } from "@/components/ui/button"
+import type { EveningBookSelection } from "@/lib/evening-books"
 import {
   formatParisTime,
   getParisDateKey,
@@ -42,6 +44,8 @@ type ChildSummaryData = {
   familyMembers: FamilyMember[]
   unreadCount: number
   events: ChildEvent[]
+  eveningBook: EveningBookSelection | null
+  eveningBookError: boolean
 }
 
 const sectionLabels: Record<ChildRecord["section"], string> = {
@@ -120,13 +124,32 @@ export default async function ChildDetailPage({
           .lt("created_at", dayRange.end)
           .order("created_at", { ascending: false }),
       ])
+      const eveningBookResult = await supabase
+        .from("evening_books")
+        .select("id, child_id, title, author, cover_url, openlibrary_key, chosen_for")
+        .eq("child_id", id)
+        .eq("chosen_for", today)
+        .maybeSingle()
       if (familyResult.error || unreadResult.error || eventsResult.error) {
         childError = true
       } else {
+        const selectedBook = eveningBookResult.data
         childSummaryData = {
           familyMembers: (familyResult.data ?? []) as FamilyMember[],
           unreadCount: unreadResult.count ?? 0,
           events: (eventsResult.data ?? []) as ChildEvent[],
+          eveningBook: selectedBook
+            ? {
+                id: selectedBook.id,
+                childId: selectedBook.child_id,
+                title: selectedBook.title,
+                author: selectedBook.author,
+                coverUrl: selectedBook.cover_url,
+                openLibraryKey: selectedBook.openlibrary_key,
+                chosenFor: selectedBook.chosen_for,
+              }
+            : null,
+          eveningBookError: Boolean(eveningBookResult.error),
         }
       }
     }
@@ -154,7 +177,7 @@ export default async function ChildDetailPage({
   }
 
   const childRecord = child
-  const { familyMembers, unreadCount, events } = childSummaryData
+  const { familyMembers, unreadCount, events, eveningBook, eveningBookError } = childSummaryData
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
@@ -253,6 +276,12 @@ export default async function ChildDetailPage({
           </p>
         </article>
       </section>
+
+      <EveningBookPicker
+        childId={childRecord.id}
+        initialSelection={eveningBook}
+        initialSelectionError={eveningBookError}
+      />
 
       <ChildTimeline
         childId={childRecord.id}

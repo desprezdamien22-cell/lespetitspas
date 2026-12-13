@@ -1,8 +1,10 @@
 import { notFound, redirect } from "next/navigation"
 import { ChildAvatar } from "@/components/child-avatar"
 import { DataError } from "@/components/data-error"
+import { ParentEveningBook } from "@/components/evening-books/parent-evening-book"
 import { ChildTimeline, type ChildEvent } from "@/components/staff/child-timeline"
 import { getParisDateKey, getParisDayRange, isDateKey, formatParisTime } from "@/lib/events"
+import type { EveningBookSelection } from "@/lib/evening-books"
 import { createClient } from "@/lib/supabase/server"
 
 type ChildRecord = {
@@ -38,6 +40,8 @@ export default async function ParentChildPage({
   let lastSyncedAt = ""
   let hasError = false
   let notRelated = false
+  let eveningBook: EveningBookSelection | null = null
+  let eveningBookError = false
 
   try {
     const supabase = await createClient()
@@ -66,7 +70,7 @@ export default async function ParentChildPage({
       const dayRange = getParisDayRange(selectedDate)
       if (!dayRange) throw new Error("Date de timeline invalide.")
 
-      const [childResult, eventsResult] = await Promise.all([
+      const [childResult, eventsResult, eveningBookResult] = await Promise.all([
         supabase
           .from("children")
           .select("id, first_name, last_name, section, photo_url")
@@ -81,11 +85,31 @@ export default async function ParentChildPage({
           .gte("created_at", dayRange.start)
           .lt("created_at", dayRange.end)
           .order("created_at", { ascending: false }),
+        supabase
+          .from("evening_books")
+          .select("id, child_id, title, author, cover_url, openlibrary_key, chosen_for")
+          .eq("child_id", id)
+          .eq("chosen_for", today)
+          .maybeSingle(),
       ])
       if (childResult.error) throw childResult.error
       if (eventsResult.error) throw eventsResult.error
       child = childResult.data as ChildRecord | null
       events = (eventsResult.data ?? []) as ChildEvent[]
+      if (eveningBookResult.error) {
+        eveningBookError = true
+      } else if (eveningBookResult.data) {
+        const selection = eveningBookResult.data
+        eveningBook = {
+          id: selection.id,
+          childId: selection.child_id,
+          title: selection.title,
+          author: selection.author,
+          coverUrl: selection.cover_url,
+          openLibraryKey: selection.openlibrary_key,
+          chosenFor: selection.chosen_for,
+        }
+      }
       if (!child) notRelated = true
     }
   } catch {
@@ -121,6 +145,8 @@ export default async function ParentChildPage({
           </h1>
         </div>
       </section>
+
+      <ParentEveningBook selection={eveningBook} hasError={eveningBookError} />
 
       <ChildTimeline
         childId={child.id}
