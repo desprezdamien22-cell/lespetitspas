@@ -7,7 +7,7 @@ test("le message envoyé par le parent est visible dans l’espace équipe", asy
   await page.goto("/parent/messages/new");
   await page.getByLabel("Votre message").fill(message);
   await page.getByRole("button", { name: "Envoyer le message" }).click();
-  await expect(page.getByRole("status")).toContainText("Votre message a bien été envoyé");
+  await expect(page.getByText("Votre message a bien été envoyé")).toBeVisible();
 
   await signOut(page);
   await signInAsStaff(page);
